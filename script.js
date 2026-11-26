@@ -545,6 +545,11 @@
       number: 4,
       title: "การวิเคราะห์และออกแบบเชิงวัตถุ",
       subtitle: "หน่วยการเรียนรู้ที่ 4 (OOAD & UML Cheat Sheet)"
+    },
+    5: {
+      number: 5,
+      title: "โมเดลที่ใช้ออกแบบเชิงวัตถุ",
+      subtitle: "หน่วยการเรียนรู้ที่ 5 (Object Modeling)"
     }
   };
 
@@ -556,6 +561,15 @@
     if (work.week && !isNaN(Number(work.week))) {
       const num = Number(work.week);
       if (num >= 1 && num <= 15) return num;
+    }
+    if (
+      work.id === "e5000000-0000-0000-0000-000000000001" ||
+      work.id === "e5000000-0000-0000-0000-000000000002" ||
+      work.id === "e5000000-0000-0000-0000-000000000003" ||
+      work.id === "e5000000-0000-0000-0000-000000000004" ||
+      (typeof work.image_path === "string" && work.image_path.includes("week5"))
+    ) {
+      return 5;
     }
     if (
       work.id === "d4000000-0000-0000-0000-000000000001" ||
@@ -595,6 +609,52 @@
   }
 
   const SEED_WORKS = [
+    // ================= สัปดาห์ที่ 5: โมเดลที่ใช้ออกแบบเชิงวัตถุ =================
+    {
+      id: "e5000000-0000-0000-0000-000000000001",
+      title: "สรุปหน่วยการเรียนรู้ที่ 5: โมเดลที่ใช้ออกแบบเชิงวัตถุ (Object Modeling)",
+      description: "สไลด์นำเสนอสรุปเนื้อหาหน่วยการเรียนรู้ที่ 5 เรื่องโมเดลที่ใช้ออกแบบเชิงวัตถุ (Object Modeling) ครอบคลุมส่วนขยายการสร้างแบบจำลองธุรกิจ, ภาษา OCL, การดำเนินการออกแบบและแผนภาพ ER, Use Case Modeling, แผนภาพลำดับ (Sequence Diagram), แผนภาพการทำงานร่วมกัน (Collaboration Diagram), สถาปัตยกรรมหลายชั้น, วิศวกรรมแบบไปกลับ, State Diagram, Component Diagram, การใช้เครื่องมือสร้างแบบจำลอง และนิยามศัพท์สำคัญ ทั้งหมด 10 หน้า [หน่วยการเรียนรู้ที่ 5]",
+      work_date: "2026-11-26",
+      image_path: "imeges/week5/slide-1.jpg",
+      week: 5,
+      slides: [
+        "imeges/week5/slide-1.jpg",
+        "imeges/week5/slide-2.jpg",
+        "imeges/week5/slide-3.jpg",
+        "imeges/week5/slide-4.jpg",
+        "imeges/week5/slide-5.jpg",
+        "imeges/week5/slide-6.jpg",
+        "imeges/week5/slide-7.jpg",
+        "imeges/week5/slide-8.jpg",
+        "imeges/week5/slide-9.jpg",
+        "imeges/week5/slide-10.jpg"
+      ]
+    },
+    {
+      id: "e5000000-0000-0000-0000-000000000002",
+      title: "ผังสรุปความรู้: โมเดลที่ใช้ออกแบบเชิงวัตถุ (Object Modeling Mind Map)",
+      description: "[สัปดาห์ที่ 5] ผังสรุปสาระสำคัญหน่วยการเรียนรู้ที่ 5 เรื่องโมเดลที่ใช้ออกแบบเชิงวัตถุ (Object Modeling) แบ่งเป็น 4 ส่วนหลัก: 1. ภาพรวมและพื้นฐาน UML 2. โมเดลและส่วนขยาย (5.1) 3. การดำเนินการออกแบบ (5.2) และ 4. เครื่องมือสร้างแบบจำลอง (5.3)",
+      work_date: "2026-11-26",
+      image_path: "imeges/week5/work-mindmap.jpg",
+      week: 5
+    },
+    {
+      id: "e5000000-0000-0000-0000-000000000003",
+      title: "แบบทดสอบหลังเรียน: หน่วยการเรียนรู้ที่ 5 (8 ข้อ)",
+      description: "[สัปดาห์ที่ 5] แบบทดสอบหลังเรียน หน่วยการเรียนรู้ที่ 5 ตอนที่ 2 เรื่องโมเดลที่ใช้ออกแบบเชิงวัตถุ (Entity Relationship, แผนภาพสถานะ, UML State Diagram, OCL, แผนภาพกิจกรรม, การดำเนินการออกแบบ และการทดสอบข้อกำหนด) พร้อมเฉลยครบทั้ง 8 ข้อ",
+      work_date: "2026-11-26",
+      image_path: "imeges/week5/work-quiz.jpg",
+      week: 5
+    },
+    {
+      id: "e5000000-0000-0000-0000-000000000004",
+      title: "แบบฝึกหัดท้ายบท: สรุปคำตอบหน่วยการเรียนรู้ที่ 5 เรื่อง โมเดลที่ใช้ออกแบบเชิงวัตถุ",
+      description: "[สัปดาห์ที่ 5] แบบฝึกหัดหน่วยการเรียนรู้ที่ 5 ตอนที่ 1 สรุปตอบคำถาม 5 ข้อ: อธิบายส่วนขยายการสร้างแบบจำลองธุรกิจ, แผนภาพการตอบโต้, แผนภาพสถานะ, แผนภาพการสร้างแบบจำลองข้อมูลเชิงสัมพันธ์ และแผนภาพลำดับ",
+      work_date: "2026-11-26",
+      image_path: "imeges/week5/work-exercise.jpg",
+      week: 5
+    },
+
     // ================= สัปดาห์ที่ 4: การวิเคราะห์และออกแบบเชิงวัตถุ =================
     {
       id: "d4000000-0000-0000-0000-000000000001",
@@ -752,6 +812,12 @@
     }
     if (Array.isArray(work.slides) && work.slides.length > 0) {
       return work.slides;
+    }
+    if (
+      work.id === "e5000000-0000-0000-0000-000000000001" ||
+      titleStr.includes("สรุปหน่วยการเรียนรู้ที่ 5: โมเดลที่ใช้ออกแบบเชิงวัตถุ")
+    ) {
+      return Array.from({ length: 10 }, (_, i) => `imeges/week5/slide-${i + 1}.jpg`);
     }
     if (
       work.id === "d4000000-0000-0000-0000-000000000001" ||
@@ -1372,6 +1438,20 @@
     status.textContent = "";
     isLoadingWorks = true;
     await renderWorks();
+    const appendUniqueSeedWorks = () => {
+      SEED_WORKS.forEach((seed) => {
+        const isDuplicate = works.some(
+          (w) =>
+            w.id === seed.id ||
+            w.title === seed.title ||
+            (seed.image_path && w.image_path === seed.image_path)
+        );
+        if (!isDuplicate) {
+          works.push(seed);
+        }
+      });
+    };
+
     try {
       let rawWorks = null;
       if (client) {
@@ -1419,19 +1499,10 @@
         };
       });
 
-      // Ensure Week 2 default works are always present
-      SEED_WORKS.forEach((seed) => {
-        if (!works.some((w) => w.id === seed.id || w.title === seed.title)) {
-          works.push(seed);
-        }
-      });
+      appendUniqueSeedWorks();
     } catch (err) {
       console.warn("โหลดผลงานจากเซิร์ฟเวอร์ไม่สำเร็จ ใช้ผลงานเริ่มต้น:", err);
-      SEED_WORKS.forEach((seed) => {
-        if (!works.some((w) => w.id === seed.id || w.title === seed.title)) {
-          works.push(seed);
-        }
-      });
+      appendUniqueSeedWorks();
     } finally {
       isLoadingWorks = false;
       syncFilterUI();

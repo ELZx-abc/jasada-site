@@ -115,6 +115,91 @@
     }
   }
 
+  // Centralized GSAP choreography helpers
+  function staggerReveal(targets, { y = 16, x = 0, scale = 0.98, duration = 0.48, stagger = 0.055, delay = 0, ease = "power3.out" } = {}) {
+    const list = Array.from(targets || []).filter(Boolean);
+    if (!list.length || reducedMotion || typeof window.gsap === "undefined") return;
+    window.gsap.killTweensOf(list);
+    window.gsap.fromTo(
+      list,
+      { opacity: 0, y, x, scale },
+      { opacity: 1, y: 0, x: 0, scale: 1, duration, stagger, delay, ease, clearProps: "transform" }
+    );
+  }
+
+  function runTypewriter(targetEl, fullText) {
+    if (!targetEl) return;
+    if (targetEl.__typeTimer) {
+      window.clearInterval(targetEl.__typeTimer);
+      targetEl.__typeTimer = null;
+    }
+    if (reducedMotion || !fullText) {
+      targetEl.textContent = fullText || "";
+      return;
+    }
+    const chars = "Segmenter" in Intl
+      ? Array.from(new Intl.Segmenter("th", { granularity: "grapheme" }).segment(fullText), (p) => p.segment)
+      : Array.from(fullText);
+    targetEl.textContent = "";
+    const textSpan = document.createElement("span");
+    const cursorSpan = el("span", "typing-cursor");
+    cursorSpan.setAttribute("aria-hidden", "true");
+    targetEl.append(textSpan, cursorSpan);
+    let idx = 0;
+    targetEl.__typeTimer = window.setInterval(() => {
+      textSpan.textContent += chars[idx];
+      idx += 1;
+      if (idx >= chars.length) {
+        window.clearInterval(targetEl.__typeTimer);
+        targetEl.__typeTimer = null;
+      }
+    }, 34);
+  }
+
+  function animateModalOpen(dialog) {
+    if (!dialog || reducedMotion || typeof window.gsap === "undefined") return;
+    const inner = dialog.firstElementChild;
+    if (!inner) return;
+    window.gsap.killTweensOf(inner);
+    window.gsap.fromTo(
+      inner,
+      { opacity: 0, y: 18, scale: 0.94 },
+      { opacity: 1, y: 0, scale: 1, duration: 0.34, ease: "back.out(1.4)", clearProps: "transform" }
+    );
+  }
+
+  const canHoverFine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+  function attachPointerEffects(scope = document) {
+    if (reducedMotion || !canHoverFine) return;
+    scope.querySelectorAll(".card-surface:not(#profile-address-section), .kpi-card, .work-grid-card, .timeline-card, .activity-section-card, .profile-dl-item").forEach((card) => {
+      if (card.dataset.spotlightBound) return;
+      card.dataset.spotlightBound = "1";
+      card.classList.add("has-spotlight");
+      card.addEventListener("pointermove", (e) => {
+        const rect = card.getBoundingClientRect();
+        card.style.setProperty("--card-px", `${e.clientX - rect.left}px`);
+        card.style.setProperty("--card-py", `${e.clientY - rect.top}px`);
+      });
+    });
+
+    scope.querySelectorAll(".hero-focal-card, .profile-identity-card, .timeline-card, .work-grid-card").forEach((card) => {
+      if (card.dataset.tiltBound) return;
+      card.dataset.tiltBound = "1";
+      card.classList.add("has-tilt");
+      card.addEventListener("pointermove", (e) => {
+        const rect = card.getBoundingClientRect();
+        const nx = (e.clientX - rect.left) / rect.width - 0.5;
+        const ny = (e.clientY - rect.top) / rect.height - 0.5;
+        card.style.setProperty("--tilt-x", `${(nx * 4.5).toFixed(2)}deg`);
+        card.style.setProperty("--tilt-y", `${(ny * -4.5).toFixed(2)}deg`);
+      });
+      card.addEventListener("pointerleave", () => {
+        card.style.setProperty("--tilt-x", "0deg");
+        card.style.setProperty("--tilt-y", "0deg");
+      });
+    });
+  }
+
   // State
   let client = null;
   let works = [...DATA.seedWorks];
@@ -546,6 +631,9 @@
       dots.forEach((dot, idx) => {
         dot.classList.toggle("is-active", idx === currentIndex);
       });
+      if (!reducedMotion && typeof window.gsap !== "undefined") {
+        window.gsap.fromTo(counterBadge, { scale: 1.18 }, { scale: 1, duration: 0.28, ease: "back.out(2)" });
+      }
       if (typeof onSlideChangeCallback === "function") onSlideChangeCallback(currentIndex);
     }
 
@@ -900,13 +988,28 @@
     });
 
     bindJumpButtons(view);
+    attachPointerEffects(view);
   }
 
   function animateOverviewEnter() {
     const view = document.getElementById("view-overview");
     if (!view) return;
 
-    // Restart light sweep on featured KPI card (like reel)
+    // Stagger bento, KPI cards, feed rows, and hobby tags
+    staggerReveal(view.querySelectorAll(".view-header > *"), { y: 14, stagger: 0.08, duration: 0.45 });
+    staggerReveal(view.querySelectorAll(".overview-bento-top > *"), { y: 20, scale: 0.97, stagger: 0.09, duration: 0.52 });
+    staggerReveal(view.querySelectorAll(".overview-kpi-grid > .kpi-card"), { y: 18, scale: 0.95, stagger: 0.075, delay: 0.1, duration: 0.48, ease: "back.out(1.25)" });
+    staggerReveal(view.querySelectorAll(".overview-bottom-grid > *"), { y: 18, stagger: 0.1, delay: 0.16, duration: 0.48 });
+    staggerReveal(view.querySelectorAll(".feed-row"), { x: -12, y: 0, stagger: 0.055, delay: 0.22, duration: 0.38 });
+    staggerReveal(view.querySelectorAll(".hobbies-strip .mono-tag"), { y: 8, scale: 0.85, stagger: 0.04, delay: 0.2, duration: 0.36, ease: "back.out(1.8)" });
+
+    // Typewriter greeting
+    const typingLine = view.querySelector("#overview-typing-line");
+    if (typingLine) {
+      runTypewriter(typingLine, `${DATA.owner.greeting} ยินดีต้อนรับสู่ My Profile`);
+    }
+
+    // Restart light sweep on featured KPI card
     const featured = view.querySelector("#kpi-featured-card");
     if (featured && !reducedMotion) {
       featured.classList.remove("is-sweeping");
@@ -914,20 +1017,36 @@
       featured.classList.add("is-sweeping");
     }
 
-    // Skill bars fill
-    view.querySelectorAll(".skill-bar-fill[data-bar-width]").forEach((bar) => {
-      if (reducedMotion) {
-        bar.style.width = bar.dataset.barWidth;
-      } else {
-        bar.style.width = "0%";
-        requestAnimationFrame(() => {
+    // Skill bars fill + percentage counter roll
+    view.querySelectorAll(".skill-bar-row").forEach((row, idx) => {
+      const bar = row.querySelector(".skill-bar-fill[data-bar-width]");
+      const pctEl = row.querySelector(".skill-bar-pct");
+      const targetPct = parseInt(bar?.dataset.barWidth || "0", 10);
+      if (bar) {
+        if (reducedMotion || typeof window.gsap === "undefined") {
           bar.style.width = bar.dataset.barWidth;
+        } else {
+          window.gsap.fromTo(
+            bar,
+            { width: "0%" },
+            { width: bar.dataset.barWidth, duration: 0.85, delay: 0.12 + idx * 0.07, ease: "power3.out" }
+          );
+        }
+      }
+      if (pctEl && !reducedMotion && typeof window.gsap !== "undefined" && Number.isFinite(targetPct)) {
+        const proxy = { v: 0 };
+        window.gsap.to(proxy, {
+          v: targetPct,
+          duration: 0.85,
+          delay: 0.12 + idx * 0.07,
+          ease: "power3.out",
+          onUpdate: () => { pctEl.textContent = `${Math.round(proxy.v)}%`; }
         });
       }
     });
 
-    // Numeric count-up
-    view.querySelectorAll("[data-count-to]").forEach((node) => {
+    // Numeric count-up on hero & KPI numbers
+    view.querySelectorAll("[data-count-to]").forEach((node, idx) => {
       const target = Number(node.dataset.countTo);
       if (!Number.isFinite(target)) return;
       if (reducedMotion || typeof window.gsap === "undefined") {
@@ -935,9 +1054,11 @@
         return;
       }
       const proxy = { val: 0 };
+      window.gsap.killTweensOf(proxy);
       window.gsap.to(proxy, {
         val: target,
-        duration: 0.9,
+        duration: 0.95,
+        delay: idx * 0.05,
         ease: "power3.out",
         onUpdate: () => {
           node.textContent = String(Math.round(proxy.val));
@@ -945,15 +1066,32 @@
       });
     });
 
-    // SVG Line draw-in
+    // SVG Hero Area Line draw-in + Dots pop-in
     const line = view.querySelector("#hero-chart-line");
     if (line && typeof line.getTotalLength === "function" && !reducedMotion && typeof window.gsap !== "undefined") {
       const len = line.getTotalLength();
       window.gsap.fromTo(
         line,
         { strokeDasharray: len, strokeDashoffset: len },
-        { strokeDashoffset: 0, duration: 0.95, ease: "power2.out" }
+        { strokeDashoffset: 0, duration: 1.05, ease: "power2.out" }
       );
+      window.gsap.fromTo(
+        view.querySelectorAll(".hero-chart-dot"),
+        { scale: 0, transformOrigin: "center center" },
+        { scale: 1, duration: 0.4, stagger: 0.08, delay: 0.25, ease: "back.out(2.4)" }
+      );
+    }
+
+    // All 4 KPI sparklines draw-in
+    if (!reducedMotion && typeof window.gsap !== "undefined") {
+      view.querySelectorAll(".kpi-sparkline polyline").forEach((poly, idx) => {
+        const len = typeof poly.getTotalLength === "function" ? poly.getTotalLength() : 120;
+        window.gsap.fromTo(
+          poly,
+          { strokeDasharray: len, strokeDashoffset: len },
+          { strokeDashoffset: 0, duration: 0.85, delay: 0.2 + idx * 0.1, ease: "power2.out" }
+        );
+      });
     }
   }
 
@@ -1214,7 +1352,13 @@
     }
 
     if (!reducedMotion && typeof window.gsap !== "undefined") {
-      window.gsap.fromTo(pane, { opacity: 0.4, y: 6 }, { opacity: 1, y: 0, duration: 0.25, ease: "power2.out" });
+      window.gsap.killTweensOf(pane);
+      window.gsap.fromTo(pane, { opacity: 0.25, y: 12 }, { opacity: 1, y: 0, duration: 0.34, ease: "power3.out", clearProps: "transform" });
+      staggerReveal(pane.querySelectorAll(".detail-pane-badges > *, .detail-pane-title, .detail-pane-desc"), {
+        y: 8,
+        stagger: 0.04,
+        duration: 0.32
+      });
     }
   }
 
@@ -1315,6 +1459,8 @@
         grid.append(card);
       });
       container.append(grid);
+      attachPointerEffects(grid);
+      staggerReveal(grid.querySelectorAll(".work-grid-card"), { y: 18, scale: 0.96, stagger: 0.045, duration: 0.42 });
       return;
     }
 
@@ -1424,6 +1570,7 @@
         if (prevSortState) sortPill.__state = prevSortState;
         slidePill(sortPill, activeSortBtn, "horizontal", !prevSortEdges);
       }
+      staggerReveal(queue.querySelectorAll(".work-list-item"), { x: -10, y: 6, stagger: 0.035, duration: 0.34 });
     });
   }
 
@@ -1488,6 +1635,7 @@
     }
 
     dialog.showModal();
+    animateModalOpen(dialog);
     document.getElementById("close-work-detail").focus();
   }
 
@@ -1598,6 +1746,13 @@
               referrerpolicy="no-referrer-when-downgrade"
               title="แผนที่ปักหมุดที่อยู่บ้าน ${o.address.full}">
             </iframe>
+            <div class="map-live-badge">
+              <span class="map-live-badge-left">
+                <span class="status-pulse-dot" aria-hidden="true"></span>
+                <span>ปักหมุดแล้ว · 206/1 หมู่ 4 ต.หินตก</span>
+              </span>
+              <span class="mono" style="font-size:11px;color:var(--text-muted);">8.2319, 99.8746</span>
+            </div>
           </div>
         </div>
       </article>
@@ -1637,6 +1792,19 @@
       roadBtn.classList.remove("is-active");
       slidePill(mapPill, satBtn, "horizontal");
     });
+
+    attachPointerEffects(view);
+  }
+
+  function animateProfileEnter() {
+    const view = document.getElementById("view-profile");
+    if (!view) return;
+    staggerReveal(view.querySelectorAll(".view-header > *"), { y: 14, stagger: 0.07, duration: 0.42 });
+    staggerReveal(view.querySelectorAll(".profile-identity-card"), { x: -18, y: 0, duration: 0.48 });
+    staggerReveal(view.querySelectorAll(".profile-bento-grid > .card-surface"), { x: 18, y: 0, duration: 0.48 });
+    staggerReveal(view.querySelectorAll(".profile-dl-item"), { y: 12, stagger: 0.045, delay: 0.1, duration: 0.4 });
+    staggerReveal(view.querySelectorAll(".tags-wrap .mono-tag"), { y: 6, scale: 0.85, stagger: 0.03, delay: 0.18, duration: 0.34, ease: "back.out(1.7)" });
+    staggerReveal(view.querySelectorAll(".address-chip"), { y: 14, scale: 0.94, stagger: 0.05, delay: 0.2, duration: 0.4 });
   }
 
   // =========================================================================
@@ -1732,13 +1900,21 @@
           img.alt = btn.dataset.photoCaption || "";
           cap.textContent = btn.dataset.photoCaption || "";
           dialog.showModal();
+          animateModalOpen(dialog);
         });
       });
 
-      if (!reducedMotion && typeof window.gsap !== "undefined") {
-        window.gsap.fromTo(journeyBody, { opacity: 0.35, y: 8 }, { opacity: 1, y: 0, duration: 0.28, ease: "power2.out" });
-      }
+      attachPointerEffects(journeyBody);
+      animateJourneyBodyEnter(journeyBody);
     };
+
+    function animateJourneyBodyEnter(scope) {
+      if (!scope) return;
+      staggerReveal(scope.querySelectorAll(".timeline-card"), { y: 18, scale: 0.95, stagger: 0.08, duration: 0.46, ease: "back.out(1.25)" });
+      staggerReveal(scope.querySelectorAll(".timeline-logo-badge"), { y: 0, scale: 0.72, stagger: 0.08, delay: 0.12, duration: 0.4, ease: "back.out(1.8)" });
+      staggerReveal(scope.querySelectorAll(".activity-section-card"), { y: 20, stagger: 0.1, duration: 0.48 });
+      staggerReveal(scope.querySelectorAll(".activity-photo-btn"), { y: 14, scale: 0.95, stagger: 0.035, delay: 0.08, duration: 0.38 });
+    }
 
     renderJourneyBody();
 
@@ -1845,6 +2021,16 @@
     requestAnimationFrame(() => {
       repositionViewPills(viewName, true);
       if (viewName === "overview") animateOverviewEnter();
+      else if (viewName === "works") {
+        staggerReveal(document.querySelectorAll("#view-works .view-header > *, #view-works .works-toolbar"), { y: 12, stagger: 0.06, duration: 0.38 });
+        staggerReveal(document.querySelectorAll("#view-works .week-pill"), { y: 8, scale: 0.9, stagger: 0.02, duration: 0.3 });
+      } else if (viewName === "profile") {
+        animateProfileEnter();
+      } else if (viewName === "journey") {
+        staggerReveal(document.querySelectorAll("#view-journey .timeline-card"), { y: 18, scale: 0.95, stagger: 0.08, duration: 0.45, ease: "back.out(1.25)" });
+        staggerReveal(document.querySelectorAll("#view-journey .activity-section-card"), { y: 18, stagger: 0.09, delay: 0.1, duration: 0.45 });
+        staggerReveal(document.querySelectorAll("#view-journey .activity-photo-btn"), { y: 12, scale: 0.95, stagger: 0.03, delay: 0.15, duration: 0.36 });
+      }
     });
   }
 
@@ -2041,6 +2227,7 @@
     document.getElementById("login-error").textContent = "";
     document.getElementById("owner-pin").value = "";
     loginDialog.showModal();
+    animateModalOpen(loginDialog);
     document.getElementById("owner-pin").focus();
   }
 
@@ -2061,7 +2248,9 @@
     }
     resetWorkForm();
     document.getElementById("dialog-title").textContent = "เพิ่มผลงาน";
-    document.getElementById("work-dialog").showModal();
+    const workDlg = document.getElementById("work-dialog");
+    workDlg.showModal();
+    animateModalOpen(workDlg);
     document.getElementById("work-title").focus();
   }
 
@@ -2076,7 +2265,9 @@
     const w = getWorkWeek(work);
     document.getElementById("work-week").value = w ? String(w) : "1";
     document.getElementById("remove-image-row").hidden = !work.image_path;
-    document.getElementById("work-dialog").showModal();
+    const workDlg = document.getElementById("work-dialog");
+    workDlg.showModal();
+    animateModalOpen(workDlg);
     document.getElementById("work-title").focus();
   }
 
@@ -2359,6 +2550,35 @@
   }
 
   switchView(activeView, { instantPill: true, pushHistory: false });
+
+  // Staggered initial shell entrance + interactive click ripple
+  if (!reducedMotion && typeof window.gsap !== "undefined") {
+    staggerReveal(document.querySelectorAll(".sidebar-brand, .sidebar-search-wrap, .sidebar-item, .sidebar-action-item, .sidebar-footer"), {
+      x: -14,
+      y: 0,
+      scale: 1,
+      stagger: 0.032,
+      duration: 0.42
+    });
+    staggerReveal(document.querySelectorAll(".topbar"), { y: -10, scale: 1, duration: 0.36 });
+  }
+
+  document.addEventListener("click", (e) => {
+    if (reducedMotion) return;
+    const btn = e.target.closest(".btn-primary-pill, .btn-secondary-pill, .btn-ghost-pill, .btn-danger-pill");
+    if (!btn) return;
+    const ripple = document.createElement("span");
+    ripple.className = "click-ripple";
+    const rect = btn.getBoundingClientRect();
+    const size = Math.max(rect.width, rect.height) * 2.2;
+    ripple.style.width = `${size}px`;
+    ripple.style.height = `${size}px`;
+    ripple.style.left = `${e.clientX - rect.left - size / 2}px`;
+    ripple.style.top = `${e.clientY - rect.top - size / 2}px`;
+    btn.append(ripple);
+    window.setTimeout(() => ripple.remove(), 600);
+  });
+
   document.fonts?.ready?.then(() => {
     const activeSide = document.querySelector("#sidebar-pill-host .sidebar-item.is-active");
     if (activeSide) slidePill(document.getElementById("sidebar-pill"), activeSide, "vertical", true);

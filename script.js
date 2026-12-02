@@ -169,6 +169,85 @@
   }
 
   const canHoverFine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+
+  function initGlobalCursor() {
+    if (reducedMotion || !canHoverFine || document.getElementById("cursor-ring")) return;
+    const aura = el("div", "cursor-aura");
+    aura.id = "cursor-aura";
+    const ring = el("div", "cursor-ring");
+    ring.id = "cursor-ring";
+    document.body.append(aura, ring);
+
+    const hasGsap = typeof window.gsap !== "undefined";
+    const moveRingX = hasGsap ? window.gsap.quickTo(ring, "left", { duration: 0.16, ease: "power3.out" }) : (v) => { ring.style.left = `${v}px`; };
+    const moveRingY = hasGsap ? window.gsap.quickTo(ring, "top", { duration: 0.16, ease: "power3.out" }) : (v) => { ring.style.top = `${v}px`; };
+    const moveAuraX = hasGsap ? window.gsap.quickTo(aura, "left", { duration: 0.52, ease: "power2.out" }) : (v) => { aura.style.left = `${v}px`; };
+    const moveAuraY = hasGsap ? window.gsap.quickTo(aura, "top", { duration: 0.52, ease: "power2.out" }) : (v) => { aura.style.top = `${v}px`; };
+
+    window.addEventListener("pointermove", (e) => {
+      if (e.target instanceof Element && e.target.closest("iframe, .address-map-frame")) {
+        ring.classList.remove("is-visible");
+        aura.classList.remove("is-visible");
+        return;
+      }
+      aura.classList.add("is-visible");
+      ring.classList.add("is-visible");
+      moveRingX(e.clientX);
+      moveRingY(e.clientY);
+      moveAuraX(e.clientX);
+      moveAuraY(e.clientY);
+
+      const interactive = e.target instanceof Element
+        ? e.target.closest("button, a, .work-list-item, .address-chip, .activity-photo-btn, .hero-chart-dot, .feed-row, .kpi-card, .mono-tag")
+        : null;
+      ring.classList.toggle("is-hovering", Boolean(interactive));
+    }, { passive: true });
+
+    window.addEventListener("pointerdown", () => ring.classList.add("is-pressed"), { passive: true });
+    window.addEventListener("pointerup", () => ring.classList.remove("is-pressed"), { passive: true });
+    window.addEventListener("blur", () => {
+      ring.classList.remove("is-visible");
+      aura.classList.remove("is-visible");
+    });
+    document.addEventListener("pointerout", (e) => {
+      const rel = e.relatedTarget;
+      if (!rel || (rel instanceof Element && rel.closest("iframe, .address-map-frame"))) {
+        ring.classList.remove("is-visible", "is-hovering");
+        aura.classList.remove("is-visible");
+      }
+    });
+    document.addEventListener("mouseleave", () => {
+      ring.classList.remove("is-visible", "is-hovering");
+      aura.classList.remove("is-visible");
+    });
+  }
+
+  function bindHoverPill(host, itemSelector) {
+    if (!host || host.dataset.hoverPillBound || reducedMotion || !canHoverFine) return;
+    host.dataset.hoverPillBound = "1";
+    let hoverPill = host.querySelector(".hover-pill");
+    if (!hoverPill) {
+      hoverPill = el("div", "hover-pill");
+      hoverPill.dataset.radius = host.classList.contains("segmented-bar") ? "9px" : "11px";
+      hoverPill.setAttribute("aria-hidden", "true");
+      host.prepend(hoverPill);
+    }
+    const axis = host.classList.contains("segmented-bar") ? "horizontal" : "vertical";
+    host.querySelectorAll(itemSelector).forEach((item) => {
+      item.addEventListener("pointerenter", () => {
+        if (item.classList.contains("is-active")) {
+          hoverPill.classList.remove("is-visible");
+          return;
+        }
+        hoverPill.classList.add("is-visible");
+        slidePill(hoverPill, item, axis, !hoverPill.__edges);
+      });
+    });
+    host.addEventListener("pointerleave", () => {
+      hoverPill.classList.remove("is-visible");
+    });
+  }
+
   function attachPointerEffects(scope = document) {
     if (reducedMotion || !canHoverFine) return;
     scope.querySelectorAll(".card-surface:not(#profile-address-section), .kpi-card, .work-grid-card, .timeline-card, .activity-section-card, .profile-dl-item").forEach((card) => {
@@ -182,7 +261,7 @@
       });
     });
 
-    scope.querySelectorAll(".hero-focal-card, .profile-identity-card, .timeline-card, .work-grid-card").forEach((card) => {
+    scope.querySelectorAll(".hero-focal-card, .profile-identity-card, .timeline-card, .work-grid-card, .kpi-card").forEach((card) => {
       if (card.dataset.tiltBound) return;
       card.dataset.tiltBound = "1";
       card.classList.add("has-tilt");
@@ -190,14 +269,46 @@
         const rect = card.getBoundingClientRect();
         const nx = (e.clientX - rect.left) / rect.width - 0.5;
         const ny = (e.clientY - rect.top) / rect.height - 0.5;
-        card.style.setProperty("--tilt-x", `${(nx * 4.5).toFixed(2)}deg`);
-        card.style.setProperty("--tilt-y", `${(ny * -4.5).toFixed(2)}deg`);
+        card.style.setProperty("--tilt-x", `${(nx * 5).toFixed(2)}deg`);
+        card.style.setProperty("--tilt-y", `${(ny * -5).toFixed(2)}deg`);
       });
       card.addEventListener("pointerleave", () => {
         card.style.setProperty("--tilt-x", "0deg");
         card.style.setProperty("--tilt-y", "0deg");
       });
     });
+
+    scope.querySelectorAll(".address-map-frame, iframe").forEach((frameEl) => {
+      if (frameEl.dataset.cursorHideBound) return;
+      frameEl.dataset.cursorHideBound = "1";
+      const hideCursor = () => {
+        document.getElementById("cursor-ring")?.classList.remove("is-visible", "is-hovering");
+        document.getElementById("cursor-aura")?.classList.remove("is-visible");
+      };
+      frameEl.addEventListener("pointerenter", hideCursor);
+      frameEl.addEventListener("mouseenter", hideCursor);
+    });
+
+    // Magnetic buttons & interactive chips
+    if (typeof window.gsap !== "undefined") {
+      scope.querySelectorAll(".btn-primary-pill, .btn-secondary-pill, .topbar-avatar-btn, .topbar-icon-btn, .brand-mark").forEach((btn) => {
+        if (btn.dataset.magneticBound) return;
+        btn.dataset.magneticBound = "1";
+        btn.addEventListener("pointermove", (e) => {
+          const rect = btn.getBoundingClientRect();
+          const dx = (e.clientX - (rect.left + rect.width / 2)) * 0.18;
+          const dy = (e.clientY - (rect.top + rect.height / 2)) * 0.24;
+          window.gsap.to(btn, { x: dx, y: dy, duration: 0.22, ease: "power2.out" });
+        });
+        btn.addEventListener("pointerleave", () => {
+          window.gsap.to(btn, { x: 0, y: 0, duration: 0.45, ease: "elastic.out(1, 0.45)", clearProps: "transform" });
+        });
+      });
+    }
+
+    // Bind hover ghost pills for sidebar & segmented bars
+    bindHoverPill(scope.querySelector?.("#sidebar-pill-host") || document.getElementById("sidebar-pill-host"), ".sidebar-item");
+    scope.querySelectorAll(".segmented-bar.pill-host").forEach((bar) => bindHoverPill(bar, ".seg-tab"));
   }
 
   // State
@@ -660,6 +771,41 @@
       }
     }, { passive: true });
 
+    // Mouse pointer drag-to-slide inside viewport (using pointer capture so zero listeners leak)
+    let mouseDragStartX = 0;
+    let isDraggingMouse = false;
+    viewport.addEventListener("pointerdown", (e) => {
+      if (e.pointerType !== "mouse" || e.button !== 0) return;
+      e.preventDefault();
+      isDraggingMouse = true;
+      mouseDragStartX = e.clientX;
+      viewport.classList.add("is-dragging");
+      track.style.transition = "none";
+      try { viewport.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+    viewport.addEventListener("pointermove", (e) => {
+      if (!isDraggingMouse) return;
+      const delta = e.clientX - mouseDragStartX;
+      const basePercent = -currentIndex * 100;
+      const deltaPercent = (delta / Math.max(1, viewport.offsetWidth)) * 100;
+      track.style.transform = `translate3d(${basePercent + deltaPercent}%, 0, 0)`;
+    });
+    const finishMouseDrag = (e) => {
+      if (!isDraggingMouse) return;
+      isDraggingMouse = false;
+      viewport.classList.remove("is-dragging");
+      track.style.transition = "";
+      try { viewport.releasePointerCapture(e.pointerId); } catch (_) {}
+      const diff = e.clientX - mouseDragStartX;
+      if (Math.abs(diff) > 50) {
+        goTo(diff > 0 ? currentIndex - 1 : currentIndex + 1);
+      } else {
+        track.style.transform = `translate3d(-${currentIndex * 100}%, 0, 0)`;
+      }
+    };
+    viewport.addEventListener("pointerup", finishMouseDrag);
+    viewport.addEventListener("pointercancel", finishMouseDrag);
+
     container.setAttribute("tabindex", "0");
     container.addEventListener("keydown", (e) => {
       if (e.key === "ArrowLeft") {
@@ -775,12 +921,14 @@
             </div>
           </div>
 
-          <div class="hero-chart-box">
+          <div class="hero-chart-box" id="hero-chart-box">
             <div class="hero-chart-header">
               <span>สถิติการส่งงานรายสัปดาห์ (สัปดาห์ที่ 1 – ${maxWeek})</span>
               <span class="mono" id="chart-hover-readout">W1–W${maxWeek} · ${totalWorks} items</span>
             </div>
-            <svg class="hero-chart-svg" viewBox="0 0 ${chartW} ${chartH}" preserveAspectRatio="none" aria-label="กราฟจำนวนผลงานรายสัปดาห์">
+            <div class="chart-crosshair" id="chart-crosshair" aria-hidden="true"></div>
+            <div class="chart-tooltip" id="chart-tooltip" aria-hidden="true"></div>
+            <svg class="hero-chart-svg" id="hero-chart-svg" viewBox="0 0 ${chartW} ${chartH}" preserveAspectRatio="none" aria-label="กราฟจำนวนผลงานรายสัปดาห์">
               <defs>
                 <linearGradient id="heroChartGrad" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stop-color="currentColor" stop-opacity="0.22"></stop>
@@ -967,17 +1115,51 @@
       });
     }
 
-    // Interactive chart hover & click
+    // Interactive chart crosshair, floating tooltip, hover & click
     const readout = view.querySelector("#chart-hover-readout");
-    view.querySelectorAll(".hero-chart-dot").forEach((dot) => {
-      dot.addEventListener("pointerenter", () => {
-        const w = Number(dot.dataset.week);
-        const c = Number(dot.dataset.count);
-        const info = DATA.weekInfo[w];
-        if (readout) {
-          readout.textContent = info ? `W${w}: ${c} ชิ้นงาน · ${info.title}` : `W${w}: ${c} ชิ้นงาน`;
-        }
+    const chartBox = view.querySelector("#hero-chart-box");
+    const chartSvg = view.querySelector("#hero-chart-svg");
+    const crosshair = view.querySelector("#chart-crosshair");
+    const tooltip = view.querySelector("#chart-tooltip");
+    const dots = Array.from(view.querySelectorAll(".hero-chart-dot"));
+
+    const highlightWeekDot = (wIdx) => {
+      const point = coords[wIdx];
+      if (!point) return;
+      const info = DATA.weekInfo[point.week];
+      if (readout) {
+        readout.textContent = info ? `W${point.week}: ${point.count} ชิ้นงาน · ${info.title}` : `W${point.week}: ${point.count} ชิ้นงาน`;
+      }
+      dots.forEach((d, idx) => {
+        d.setAttribute("r", idx === wIdx ? "6.5" : "4");
       });
+      if (crosshair && tooltip && chartBox) {
+        const pctX = (point.x / chartW) * 100;
+        crosshair.style.left = `${pctX}%`;
+        crosshair.style.opacity = "1";
+        tooltip.textContent = `สัปดาห์ที่ ${point.week} · ${point.count} ชิ้นงาน`;
+        tooltip.style.left = `${Math.min(90, Math.max(10, pctX))}%`;
+        tooltip.style.opacity = "1";
+      }
+    };
+
+    if (chartSvg && chartBox) {
+      chartSvg.addEventListener("pointermove", (e) => {
+        const rect = chartSvg.getBoundingClientRect();
+        const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / Math.max(1, rect.width)));
+        const idx = Math.round(ratio * Math.max(0, coords.length - 1));
+        highlightWeekDot(idx);
+      });
+      chartBox.addEventListener("pointerleave", () => {
+        if (crosshair) crosshair.style.opacity = "0";
+        if (tooltip) tooltip.style.opacity = "0";
+        dots.forEach((d) => d.setAttribute("r", "4"));
+        if (readout) readout.textContent = `W1–W${maxWeek} · ${totalWorks} items`;
+      });
+    }
+
+    dots.forEach((dot, idx) => {
+      dot.addEventListener("pointerenter", () => highlightWeekDot(idx));
       dot.addEventListener("click", () => {
         const w = Number(dot.dataset.week);
         if (w >= 1 && w <= 15) {
@@ -1740,8 +1922,7 @@
           <div class="address-map-frame">
             <iframe
               id="address-map-iframe"
-              src="${basePinUrl}&t=m"
-              loading="lazy"
+              data-map-src="${basePinUrl}&t=m"
               allowfullscreen
               referrerpolicy="no-referrer-when-downgrade"
               title="แผนที่ปักหมุดที่อยู่บ้าน ${o.address.full}">
@@ -1796,6 +1977,13 @@
     attachPointerEffects(view);
   }
 
+  function ensureProfileMapLoaded() {
+    const iframe = document.getElementById("address-map-iframe");
+    if (!iframe || iframe.getAttribute("src")) return;
+    const targetSrc = iframe.dataset.mapSrc;
+    if (targetSrc) iframe.setAttribute("src", targetSrc);
+  }
+
   function animateProfileEnter() {
     const view = document.getElementById("view-profile");
     if (!view) return;
@@ -1805,6 +1993,9 @@
     staggerReveal(view.querySelectorAll(".profile-dl-item"), { y: 12, stagger: 0.045, delay: 0.1, duration: 0.4 });
     staggerReveal(view.querySelectorAll(".tags-wrap .mono-tag"), { y: 6, scale: 0.85, stagger: 0.03, delay: 0.18, duration: 0.34, ease: "back.out(1.7)" });
     staggerReveal(view.querySelectorAll(".address-chip"), { y: 14, scale: 0.94, stagger: 0.05, delay: 0.2, duration: 0.4 });
+    window.setTimeout(() => {
+      if (activeView === "profile") ensureProfileMapLoaded();
+    }, reducedMotion ? 0 : 320);
   }
 
   // =========================================================================
@@ -2022,11 +2213,14 @@
       repositionViewPills(viewName, true);
       if (viewName === "overview") animateOverviewEnter();
       else if (viewName === "works") {
+        attachPointerEffects(document.getElementById("view-works"));
         staggerReveal(document.querySelectorAll("#view-works .view-header > *, #view-works .works-toolbar"), { y: 12, stagger: 0.06, duration: 0.38 });
         staggerReveal(document.querySelectorAll("#view-works .week-pill"), { y: 8, scale: 0.9, stagger: 0.02, duration: 0.3 });
       } else if (viewName === "profile") {
+        attachPointerEffects(document.getElementById("view-profile"));
         animateProfileEnter();
       } else if (viewName === "journey") {
+        attachPointerEffects(document.getElementById("view-journey"));
         staggerReveal(document.querySelectorAll("#view-journey .timeline-card"), { y: 18, scale: 0.95, stagger: 0.08, duration: 0.45, ease: "back.out(1.25)" });
         staggerReveal(document.querySelectorAll("#view-journey .activity-section-card"), { y: 18, stagger: 0.09, delay: 0.1, duration: 0.45 });
         staggerReveal(document.querySelectorAll("#view-journey .activity-photo-btn"), { y: 12, scale: 0.95, stagger: 0.03, delay: 0.15, duration: 0.36 });
@@ -2550,6 +2744,8 @@
   }
 
   switchView(activeView, { instantPill: true, pushHistory: false });
+  initGlobalCursor();
+  attachPointerEffects(document);
 
   // Staggered initial shell entrance + interactive click ripple
   if (!reducedMotion && typeof window.gsap !== "undefined") {

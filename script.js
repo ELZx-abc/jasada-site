@@ -170,58 +170,6 @@
 
   const canHoverFine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
-  function initGlobalCursor() {
-    if (reducedMotion || !canHoverFine || document.getElementById("cursor-ring")) return;
-    const aura = el("div", "cursor-aura");
-    aura.id = "cursor-aura";
-    const ring = el("div", "cursor-ring");
-    ring.id = "cursor-ring";
-    document.body.append(aura, ring);
-
-    const hasGsap = typeof window.gsap !== "undefined";
-    const moveRingX = hasGsap ? window.gsap.quickTo(ring, "left", { duration: 0.16, ease: "power3.out" }) : (v) => { ring.style.left = `${v}px`; };
-    const moveRingY = hasGsap ? window.gsap.quickTo(ring, "top", { duration: 0.16, ease: "power3.out" }) : (v) => { ring.style.top = `${v}px`; };
-    const moveAuraX = hasGsap ? window.gsap.quickTo(aura, "left", { duration: 0.52, ease: "power2.out" }) : (v) => { aura.style.left = `${v}px`; };
-    const moveAuraY = hasGsap ? window.gsap.quickTo(aura, "top", { duration: 0.52, ease: "power2.out" }) : (v) => { aura.style.top = `${v}px`; };
-
-    window.addEventListener("pointermove", (e) => {
-      if (e.target instanceof Element && e.target.closest("iframe, .address-map-frame")) {
-        ring.classList.remove("is-visible");
-        aura.classList.remove("is-visible");
-        return;
-      }
-      aura.classList.add("is-visible");
-      ring.classList.add("is-visible");
-      moveRingX(e.clientX);
-      moveRingY(e.clientY);
-      moveAuraX(e.clientX);
-      moveAuraY(e.clientY);
-
-      const interactive = e.target instanceof Element
-        ? e.target.closest("button, a, .work-list-item, .address-chip, .activity-photo-btn, .hero-chart-dot, .feed-row, .kpi-card, .mono-tag")
-        : null;
-      ring.classList.toggle("is-hovering", Boolean(interactive));
-    }, { passive: true });
-
-    window.addEventListener("pointerdown", () => ring.classList.add("is-pressed"), { passive: true });
-    window.addEventListener("pointerup", () => ring.classList.remove("is-pressed"), { passive: true });
-    window.addEventListener("blur", () => {
-      ring.classList.remove("is-visible");
-      aura.classList.remove("is-visible");
-    });
-    document.addEventListener("pointerout", (e) => {
-      const rel = e.relatedTarget;
-      if (!rel || (rel instanceof Element && rel.closest("iframe, .address-map-frame"))) {
-        ring.classList.remove("is-visible", "is-hovering");
-        aura.classList.remove("is-visible");
-      }
-    });
-    document.addEventListener("mouseleave", () => {
-      ring.classList.remove("is-visible", "is-hovering");
-      aura.classList.remove("is-visible");
-    });
-  }
-
   function bindHoverPill(host, itemSelector) {
     if (!host || host.dataset.hoverPillBound || reducedMotion || !canHoverFine) return;
     host.dataset.hoverPillBound = "1";
@@ -250,7 +198,7 @@
 
   function attachPointerEffects(scope = document) {
     if (reducedMotion || !canHoverFine) return;
-    scope.querySelectorAll(".card-surface:not(#profile-address-section), .kpi-card, .work-grid-card, .timeline-card, .activity-section-card, .profile-dl-item").forEach((card) => {
+    scope.querySelectorAll(".card-surface:not(#profile-address-section), .profile-identity-card, .kpi-card, .work-grid-card, .timeline-card, .activity-section-card, .profile-dl-item").forEach((card) => {
       if (card.dataset.spotlightBound) return;
       card.dataset.spotlightBound = "1";
       card.classList.add("has-spotlight");
@@ -278,17 +226,6 @@
       });
     });
 
-    scope.querySelectorAll(".address-map-frame, iframe").forEach((frameEl) => {
-      if (frameEl.dataset.cursorHideBound) return;
-      frameEl.dataset.cursorHideBound = "1";
-      const hideCursor = () => {
-        document.getElementById("cursor-ring")?.classList.remove("is-visible", "is-hovering");
-        document.getElementById("cursor-aura")?.classList.remove("is-visible");
-      };
-      frameEl.addEventListener("pointerenter", hideCursor);
-      frameEl.addEventListener("mouseenter", hideCursor);
-    });
-
     // Magnetic buttons & interactive chips
     if (typeof window.gsap !== "undefined") {
       scope.querySelectorAll(".btn-primary-pill, .btn-secondary-pill, .topbar-avatar-btn, .topbar-icon-btn, .brand-mark").forEach((btn) => {
@@ -306,8 +243,9 @@
       });
     }
 
-    // Bind hover ghost pills for sidebar & segmented bars
+    // Bind hover ghost pills for sidebar, workspace links & segmented bars
     bindHoverPill(scope.querySelector?.("#sidebar-pill-host") || document.getElementById("sidebar-pill-host"), ".sidebar-item");
+    bindHoverPill(scope.querySelector?.("#sidebar-links-pill-host") || document.getElementById("sidebar-links-pill-host"), ".sidebar-action-item");
     scope.querySelectorAll(".segmented-bar.pill-host").forEach((bar) => bindHoverPill(bar, ".seg-tab"));
   }
 
@@ -488,7 +426,7 @@
 
           <div>
             <span class="sidebar-group-label">Workspace</span>
-            <div class="sidebar-links-group">
+            <div class="pill-host sidebar-links-group" id="sidebar-links-pill-host">
               <button type="button" class="sidebar-action-item" id="sidebar-owner-btn">
                 <span class="owner-dot" id="sidebar-owner-dot"></span>
                 <span class="sidebar-item-label" id="sidebar-owner-label">เข้าสู่ระบบส่งงาน</span>
@@ -2744,10 +2682,9 @@
   }
 
   switchView(activeView, { instantPill: true, pushHistory: false });
-  initGlobalCursor();
   attachPointerEffects(document);
 
-  // Staggered initial shell entrance + interactive click ripple
+  // Staggered initial shell entrance + interactive white click glow ripple
   if (!reducedMotion && typeof window.gsap !== "undefined") {
     staggerReveal(document.querySelectorAll(".sidebar-brand, .sidebar-search-wrap, .sidebar-item, .sidebar-action-item, .sidebar-footer"), {
       x: -14,
@@ -2760,8 +2697,8 @@
   }
 
   document.addEventListener("click", (e) => {
-    if (reducedMotion) return;
-    const btn = e.target.closest(".btn-primary-pill, .btn-secondary-pill, .btn-ghost-pill, .btn-danger-pill");
+    if (reducedMotion || !(e.target instanceof Element)) return;
+    const btn = e.target.closest(".btn-primary-pill, .btn-secondary-pill, .btn-ghost-pill, .btn-danger-pill, .sidebar-item, .sidebar-action-item, .seg-tab, .week-pill, .work-list-item, .topbar-icon-btn, .sidebar-user-card");
     if (!btn) return;
     const ripple = document.createElement("span");
     ripple.className = "click-ripple";
@@ -2772,7 +2709,11 @@
     ripple.style.left = `${e.clientX - rect.left - size / 2}px`;
     ripple.style.top = `${e.clientY - rect.top - size / 2}px`;
     btn.append(ripple);
-    window.setTimeout(() => ripple.remove(), 600);
+    btn.classList.add("is-clicking");
+    window.setTimeout(() => {
+      ripple.remove();
+      btn.classList.remove("is-clicking");
+    }, 620);
   });
 
   document.fonts?.ready?.then(() => {

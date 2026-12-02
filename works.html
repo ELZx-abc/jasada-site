@@ -1,229 +1,27 @@
 <!DOCTYPE html>
-<html lang="th">
+<html lang="th" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f5faff">
-  <meta name="description" content="รายการงานที่ส่งในเว็บไซต์ My Profile">
+  <meta name="theme-color" content="#09090b">
+  <meta name="description" content="รายการงานที่ส่งรายสัปดาห์ในเว็บไซต์ My Profile">
   <title>My Profile | งานที่ส่ง</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=18">
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="supabase-config.js"></script>
-  <script src="script.js?v=18" defer></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=21">
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="supabase-config.js" defer></script>
+  <script src="portfolio-data.js?v=21" defer></script>
+  <script src="script.js?v=21" defer></script>
 </head>
-<body data-page="works">
-  <div class="page-sparkles" aria-hidden="true">
-    <span class="side-sparkle side-sparkle-left side-sparkle-1"></span>
-    <span class="side-sparkle side-sparkle-right side-sparkle-2"></span>
-    <span class="side-sparkle side-sparkle-left side-sparkle-3"></span>
-    <span class="side-sparkle side-sparkle-right side-sparkle-4"></span>
-    <span class="side-sparkle side-sparkle-left side-sparkle-5"></span>
-    <span class="side-sparkle side-sparkle-right side-sparkle-6"></span>
-    <span class="side-sparkle side-sparkle-left side-sparkle-7"></span>
-    <span class="side-sparkle side-sparkle-right side-sparkle-8"></span>
-    <span class="side-sparkle side-sparkle-left side-sparkle-9"></span>
-    <span class="side-sparkle side-sparkle-right side-sparkle-10"></span>
-  </div>
-  <header class="site-header">
-    <div class="header-inner">
-      <a class="brand" href="index.html" aria-label="My Profile หน้าแรก">My <span class="brand-accent">Profile</span></a>
-      <nav class="site-nav" aria-label="เมนูหลัก">
-        <a class="nav-link" href="index.html"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"></path></svg>หน้าแรก</a>
-        <a class="nav-link" href="profile.html"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"></circle><path d="M5 20c.8-3.4 3.1-5 7-5s6.2 1.6 7 5"></path></svg>ประวัติส่วนตัว</a>
-        <div class="nav-dropdown" id="nav-works-dropdown">
-          <a class="nav-link nav-dropdown-link is-active" href="works.html" id="works-dropdown-btn" aria-current="page" aria-haspopup="true" aria-expanded="false">
-            <svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7.5h7l2 2h9v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><path d="M3 7V5.5a2 2 0 0 1 2-2h4l2 2h5"></path></svg>
-            <span>งานที่ส่ง</span>
-            <span class="dropdown-chevron-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"></path></svg>
-            </span>
-          </a>
-          <div class="nav-dropdown-menu" id="works-dropdown-menu" role="menu" aria-label="เลือกลำดับสัปดาห์งานที่ส่ง">
-            <div class="dropdown-menu-header">
-              <span class="dropdown-menu-title">เลือกดูตามสัปดาห์</span>
-              <a class="dropdown-item-all is-selected" href="works.html" role="menuitem">ดูทั้งหมด</a>
-            </div>
-            <div class="dropdown-menu-grid">
-              <a class="dropdown-item" href="works.html?week=1" role="menuitem" data-week="1"><span class="dropdown-badge">W1</span><span>สัปดาห์ที่ 1</span></a>
-              <a class="dropdown-item" href="works.html?week=2" role="menuitem" data-week="2"><span class="dropdown-badge">W2</span><span>สัปดาห์ที่ 2</span></a>
-              <a class="dropdown-item" href="works.html?week=3" role="menuitem" data-week="3"><span class="dropdown-badge">W3</span><span>สัปดาห์ที่ 3</span></a>
-              <a class="dropdown-item" href="works.html?week=4" role="menuitem" data-week="4"><span class="dropdown-badge">W4</span><span>สัปดาห์ที่ 4</span></a>
-              <a class="dropdown-item" href="works.html?week=5" role="menuitem" data-week="5"><span class="dropdown-badge">W5</span><span>สัปดาห์ที่ 5</span></a>
-              <a class="dropdown-item" href="works.html?week=6" role="menuitem" data-week="6"><span class="dropdown-badge">W6</span><span>สัปดาห์ที่ 6</span></a>
-              <a class="dropdown-item" href="works.html?week=7" role="menuitem" data-week="7"><span class="dropdown-badge">W7</span><span>สัปดาห์ที่ 7</span></a>
-              <a class="dropdown-item" href="works.html?week=8" role="menuitem" data-week="8"><span class="dropdown-badge">W8</span><span>สัปดาห์ที่ 8</span></a>
-              <a class="dropdown-item" href="works.html?week=9" role="menuitem" data-week="9"><span class="dropdown-badge">W9</span><span>สัปดาห์ที่ 9</span></a>
-              <a class="dropdown-item" href="works.html?week=10" role="menuitem" data-week="10"><span class="dropdown-badge">W10</span><span>สัปดาห์ที่ 10</span></a>
-              <a class="dropdown-item" href="works.html?week=11" role="menuitem" data-week="11"><span class="dropdown-badge">W11</span><span>สัปดาห์ที่ 11</span></a>
-              <a class="dropdown-item" href="works.html?week=12" role="menuitem" data-week="12"><span class="dropdown-badge">W12</span><span>สัปดาห์ที่ 12</span></a>
-              <a class="dropdown-item" href="works.html?week=13" role="menuitem" data-week="13"><span class="dropdown-badge">W13</span><span>สัปดาห์ที่ 13</span></a>
-              <a class="dropdown-item" href="works.html?week=14" role="menuitem" data-week="14"><span class="dropdown-badge">W14</span><span>สัปดาห์ที่ 14</span></a>
-              <a class="dropdown-item" href="works.html?week=15" role="menuitem" data-week="15"><span class="dropdown-badge">W15</span><span>สัปดาห์ที่ 15</span></a>
-            </div>
-          </div>
-        </div>
-      </nav>
-    </div>
-  </header>
-
-  <main class="page-container content-page works-page">
-    <div class="works-heading">
-      <div class="page-heading">
-        <p class="eyebrow">สิ่งที่ได้ลงมือทำ</p>
-        <h1><svg class="ui-icon works-heading-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7.5h7l2 2h9v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><path d="M3 7V5.5a2 2 0 0 1 2-2h4l2 2h5"></path></svg>งานที่ส่ง</h1>
-        <p>รวมผลงานของฉันไว้ที่นี้!</p>
-      </div>
-      <div class="works-controls">
-        <button class="button button-light owner-login-button" id="owner-login-button" type="button">ล็อคอินเพื่อส่งงาน</button>
-        <button class="button button-dark add-work-button" id="add-work-button" type="button" hidden>เพิ่มผลงาน <span aria-hidden="true">＋</span></button>
-        <button class="button button-light owner-logout-button" id="owner-logout-button" type="button" hidden>ออกจากระบบ</button>
-      </div>
-    </div>
-
-    <div class="works-filter-section" id="works-filter-section">
-      <div class="works-filter-header">
-        <span class="works-filter-label"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg> กรองตามสัปดาห์:</span>
-        <span class="works-filter-current" id="works-filter-current">ทั้งหมด (สัปดาห์ 1 - 15)</span>
-      </div>
-      <div class="week-pills-bar" role="tablist" aria-label="ตัวกรองสัปดาห์ที่ส่ง">
-        <button type="button" class="week-pill is-active" data-week="all" role="tab" aria-selected="true">ทั้งหมด</button>
-        <button type="button" class="week-pill" data-week="1" role="tab" aria-selected="false">สัปดาห์ 1</button>
-        <button type="button" class="week-pill" data-week="2" role="tab" aria-selected="false">สัปดาห์ 2</button>
-        <button type="button" class="week-pill" data-week="3" role="tab" aria-selected="false">สัปดาห์ 3</button>
-        <button type="button" class="week-pill" data-week="4" role="tab" aria-selected="false">สัปดาห์ 4</button>
-        <button type="button" class="week-pill" data-week="5" role="tab" aria-selected="false">สัปดาห์ 5</button>
-        <button type="button" class="week-pill" data-week="6" role="tab" aria-selected="false">สัปดาห์ 6</button>
-        <button type="button" class="week-pill" data-week="7" role="tab" aria-selected="false">สัปดาห์ 7</button>
-        <button type="button" class="week-pill" data-week="8" role="tab" aria-selected="false">สัปดาห์ 8</button>
-        <button type="button" class="week-pill" data-week="9" role="tab" aria-selected="false">สัปดาห์ 9</button>
-        <button type="button" class="week-pill" data-week="10" role="tab" aria-selected="false">สัปดาห์ 10</button>
-        <button type="button" class="week-pill" data-week="11" role="tab" aria-selected="false">สัปดาห์ 11</button>
-        <button type="button" class="week-pill" data-week="12" role="tab" aria-selected="false">สัปดาห์ 12</button>
-        <button type="button" class="week-pill" data-week="13" role="tab" aria-selected="false">สัปดาห์ 13</button>
-        <button type="button" class="week-pill" data-week="14" role="tab" aria-selected="false">สัปดาห์ 14</button>
-        <button type="button" class="week-pill" data-week="15" role="tab" aria-selected="false">สัปดาห์ 15</button>
-      </div>
-    </div>
-
-    <p class="page-status" id="page-status" role="status" aria-live="polite"></p>
-    <section class="works-grid" id="works-grid" aria-label="รายการผลงาน" aria-busy="true"></section>
-  </main>
-
-  <dialog class="work-dialog" id="work-dialog" aria-labelledby="dialog-title">
-    <form id="work-form">
-      <div class="dialog-heading">
-        <div>
-          <p class="eyebrow">จัดการผลงาน</p>
-          <h2 id="dialog-title">เพิ่มผลงาน</h2>
-        </div>
-        <button class="dialog-close" id="close-dialog" type="button" aria-label="ปิดหน้าต่าง">×</button>
-      </div>
-      <input id="work-id" name="id" type="hidden">
-      <label class="form-field" for="work-week">สัปดาห์ที่ส่ง <span class="required-mark">*</span>
-        <select id="work-week" name="week" required>
-          <option value="" disabled selected>-- เลือกสัปดาห์ที่ส่ง --</option>
-          <option value="1">สัปดาห์ที่ 1</option>
-          <option value="2">สัปดาห์ที่ 2</option>
-          <option value="3">สัปดาห์ที่ 3</option>
-          <option value="4">สัปดาห์ที่ 4</option>
-          <option value="5">สัปดาห์ที่ 5</option>
-          <option value="6">สัปดาห์ที่ 6</option>
-          <option value="7">สัปดาห์ที่ 7</option>
-          <option value="8">สัปดาห์ที่ 8</option>
-          <option value="9">สัปดาห์ที่ 9</option>
-          <option value="10">สัปดาห์ที่ 10</option>
-          <option value="11">สัปดาห์ที่ 11</option>
-          <option value="12">สัปดาห์ที่ 12</option>
-          <option value="13">สัปดาห์ที่ 13</option>
-          <option value="14">สัปดาห์ที่ 14</option>
-          <option value="15">สัปดาห์ที่ 15</option>
-        </select>
-      </label>
-      <label class="form-field" for="work-title">ชื่อผลงาน <span class="required-mark">*</span>
-        <input id="work-title" name="title" type="text" maxlength="100" required>
-      </label>
-      <label class="form-field" for="work-description">รายละเอียดสั้น ๆ
-        <textarea id="work-description" name="description" rows="3" maxlength="300"></textarea>
-      </label>
-      <label class="form-field" for="work-date">วันที่ส่ง
-        <input id="work-date" name="date" type="date">
-      </label>
-      <label class="form-field" for="work-image">รูปผลงาน (ไม่บังคับ)
-        <input id="work-image" name="image" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
-        <span class="field-help">รองรับ JPG, JPEG, PNG และ WEBP</span>
-      </label>
-      <label class="checkbox-field" id="remove-image-row" hidden>
-        <input id="remove-image" name="removeImage" type="checkbox">
-        ลบรูปที่บันทึกไว้อยู่
-      </label>
-      <p class="form-error" id="form-error" role="alert"></p>
-      <div class="dialog-actions">
-        <button class="button button-light" id="cancel-dialog" type="button">ยกเลิก</button>
-        <button class="button button-dark" type="submit">บันทึกผลงาน</button>
-      </div>
-    </form>
-  </dialog>
-
-  <dialog class="work-dialog work-detail-dialog" id="work-detail-dialog" aria-labelledby="work-detail-title">
-    <div class="work-detail-content">
-      <div class="dialog-heading">
-        <div>
-          <p class="eyebrow">รายละเอียดผลงาน</p>
-          <h2 id="work-detail-title"></h2>
-        </div>
-        <button class="dialog-close" id="close-work-detail" type="button" aria-label="ปิดรายละเอียด">×</button>
-      </div>
-      <p class="work-detail-description" id="work-detail-description" hidden></p>
-      <div class="work-detail-meta">
-        <span class="work-week-badge" id="work-detail-week" hidden></span>
-        <p class="work-detail-date" id="work-detail-date" hidden></p>
-      </div>
-      <div class="work-detail-slides-frame" id="work-detail-slides-frame" hidden></div>
-      <div class="work-detail-image-frame" id="work-detail-image-frame" hidden>
-        <img id="work-detail-image" alt="">
-      </div>
-    </div>
-  </dialog>
-
-  <dialog class="work-dialog" id="login-dialog" aria-labelledby="login-dialog-title">
-    <form id="login-form">
-      <div class="dialog-heading">
-        <div>
-          <p class="eyebrow">สำหรับเจ้าของเว็บไซต์</p>
-          <h2 id="login-dialog-title">เข้าสู่ระบบ</h2>
-        </div>
-        <button class="dialog-close" id="close-login-dialog" type="button" aria-label="ปิดหน้าต่าง">×</button>
-      </div>
-      <label class="form-field" for="owner-pin">PIN เจ้าของเว็บไซต์ (4 หลัก)
-        <input id="owner-pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" autocomplete="current-password" placeholder="••••" required>
-        <span class="field-help">กรอกรหัส PIN 4 หลักเพื่อเข้าสู่ระบบจัดการผลงาน</span>
-      </label>
-      <p class="form-error" id="login-error" role="alert"></p>
-      <div class="dialog-actions">
-        <button class="button button-light" id="cancel-login" type="button">ยกเลิก</button>
-        <button class="button button-dark" type="submit">เข้าสู่ระบบ</button>
-      </div>
-    </form>
-  </dialog>
-
-  <footer class="site-footer">
-    <div class="footer-inner">
-      <span>My Profile By - Jasada Kuesakul</span>
-      <nav class="footer-socials" aria-label="โซเชียลมีเดีย">
-        <span class="footer-contact-label">Contact</span>
-        <a class="footer-social-link footer-social-facebook" href="https://www.facebook.com/elzx.683364?locale=th_TH" target="_blank" rel="noopener noreferrer" aria-label="Facebook">
-          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M13.4 21v-8.2h2.8l.4-3.2h-3.2v-2c0-.9.3-1.5 1.6-1.5h1.7V3.2c-.3 0-1.3-.2-2.5-.2-2.5 0-4.2 1.5-4.2 4.3v2.3H7.2v3.2H10V21z"></path></svg>
-          <span>Facebook</span>
-        </a>
-        <a class="footer-social-link footer-social-instagram" href="https://www.instagram.com/elzvxrq?vrfl=MTNldDZkaDlvZ2VpaA%3D%3D&amp;utm_source=qr" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
-          <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.5" cy="6.5" r="1" class="instagram-dot"></circle></svg>
-          <span>Instagram</span>
-        </a>
-      </nav>
-    </div>
-  </footer>
+<body data-initial-view="works">
+  <div id="app-root"></div>
+  <noscript>
+    <p style="padding:2rem;color:#fafafa;background:#09090b;font-family:sans-serif;">
+      กรุณาเปิดใช้งาน JavaScript เพื่อแสดงรายการงานที่ส่ง
+    </p>
+  </noscript>
 </body>
 </html>

@@ -36,7 +36,7 @@
     return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
   }
 
-  // Exact GSAP clip-path elastic slidePill (matching src/motion.ts from the reel)
+  // Fluid iPhone Liquid Glass droplet slidePill (stretches & springs smoothly with 360-degree glass rim)
   function slidePill(pill, target, axis = "vertical", instant = false) {
     if (!pill || !target || !pill.parentElement) return;
     const box = pill.parentElement;
@@ -49,24 +49,31 @@
       b: Math.max(0, box.offsetHeight - (target.offsetTop + target.offsetHeight))
     };
     const radius = pill.dataset.radius || (axis === "vertical" ? "11px" : "9px");
-    const clip = (e) =>
-      `inset(${Math.max(0, e.t)}px ${Math.max(0, e.r)}px ${Math.max(0, e.b)}px ${Math.max(0, e.l)}px round ${radius})`;
+    pill.style.borderRadius = radius;
+
+    const paint = (e) => {
+      const l = Math.max(0, e.l);
+      const t = Math.max(0, e.t);
+      const r = Math.max(0, e.r);
+      const b = Math.max(0, e.b);
+      pill.style.left = `${l}px`;
+      pill.style.top = `${t}px`;
+      pill.style.width = `${Math.max(8, box.offsetWidth - l - r)}px`;
+      pill.style.height = `${Math.max(8, box.offsetHeight - t - b)}px`;
+    };
 
     const prev = pill.__edges;
     pill.__edges = to;
 
     if (!prev || instant || reducedMotion || typeof window.gsap === "undefined") {
       pill.__state = { ...to };
-      pill.style.clipPath = clip(to);
+      paint(pill.__state);
       pill.classList.add("is-ready");
       return;
     }
 
     const st = pill.__state || (pill.__state = { ...prev });
     window.gsap.killTweensOf(st);
-    const paint = () => {
-      pill.style.clipPath = clip(st);
-    };
 
     let leadProp;
     let trailProp;
@@ -83,16 +90,26 @@
     pill.classList.add("is-ready");
     window.gsap.to(st, {
       [leadProp]: to[leadProp],
-      duration: 0.36,
+      duration: 0.3,
       ease: "power3.out",
-      onUpdate: paint
+      onUpdate: () => paint(st)
     });
     window.gsap.to(st, {
       [trailProp]: to[trailProp],
-      duration: 0.55,
-      ease: "power3.out",
-      onUpdate: paint
+      duration: 0.56,
+      ease: "elastic.out(0.95, 0.72)",
+      onUpdate: () => paint(st)
     });
+
+    // Subtle Liquid Glass droplet flex/squish when active capsule snaps
+    if (pill.classList.contains("slide-pill")) {
+      window.gsap.killTweensOf(pill, "scaleX,scaleY");
+      window.gsap.fromTo(
+        pill,
+        axis === "horizontal" ? { scaleX: 1.07, scaleY: 0.9 } : { scaleX: 0.96, scaleY: 1.08 },
+        { scaleX: 1, scaleY: 1, duration: 0.58, ease: "elastic.out(1.2, 0.45)", clearProps: "transform" }
+      );
+    }
   }
 
   function showToast(message) {
